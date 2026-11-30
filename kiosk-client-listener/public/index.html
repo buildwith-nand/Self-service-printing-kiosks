@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Self-Service Print Kiosk</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    p.subtitle {
+      margin: 0 0 28px;
+      color: #94a3b8;
+      font-size: 16px;
+    }
+
+    .pin-display {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .pin-box {
+      width: 54px;
+      height: 68px;
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      font-size: 32px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .pin-box.active {
+      border-color: #38bdf8;
+      transform: scale(1.04);
+    }
+
+    .status {
+      min-height: 28px;
+      margin-bottom: 20px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .status.error { color: #f87171; }
+    .status.success { color: #4ade80; }
+    .status.loading { color: #38bdf8; }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    button.key {
+      height: 76px;
+      font-size: 28px;
+      font-weight: 600;
+      border: none;
+      border-radius: 16px;
+      background: #1e293b;
+      color: #f8fafc;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #090d16;
+      transition: background 0.1s, transform 0.05s;
+    }
+
+    button.key:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #090d16;
+      background: #334155;
+    }
+
+    button.key.action-clear {
+      background: #7f1d1d;
+      font-size: 20px;
+    }
+
+    button.key.action-back {
+      background: #334155;
+      font-size: 22px;
+    }
+
+    button.key:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+  <div class="container">
+    <h1>Print Station</h1>
+    <p class="subtitle">Enter your 6-digit release PIN</p>
+
+    <div class="pin-display" id="pinDisplay">
+      <div class="pin-box active"></div>
+      <div class="pin-box"></div>
+      <div class="pin-box"></div>
+      <div class="pin-box"></div>
+      <div class="pin-box"></div>
+      <div class="pin-box"></div>
+    </div>
+
+    <div class="status" id="statusMsg"></div>
+
+    <div class="keypad" id="keypad">
+      <button class="key" data-num="1">1</button>
+      <button class="key" data-num="2">2</button>
+      <button class="key" data-num="3">3</button>
+      <button class="key" data-num="4">4</button>
+      <button class="key" data-num="5">5</button>
+      <button class="key" data-num="6">6</button>
+      <button class="key" data-num="7">7</button>
+      <button class="key" data-num="8">8</button>
+      <button class="key" data-num="9">9</button>
+      <button class="key action-clear" id="btnClear">CLEAR</button>
+      <button class="key" data-num="0">0</button>
+      <button class="key action-back" id="btnBack">⌫</button>
+    </div>
+  </div>
+
+  <script>
+    let currentPin = '';
+    let isProcessing = false;
+
+    const boxes = document.querySelectorAll('.pin-box');
+    const statusEl = document.getElementById('statusMsg');
+    const keys = document.querySelectorAll('button.key');
+
+    function updateDisplay() {
+      boxes.forEach((box, idx) => {
+        box.textContent = currentPin[idx] || '';
+        box.classList.toggle('active', idx === currentPin.length && !isProcessing);
+      });
+    }
+
+    function setStatus(text, type = '') {
+      statusEl.textContent = text;
+      statusEl.className = 'status ' + type;
+    }
+
+    function setDisabled(state) {
+      isProcessing = state;
+      keys.forEach((k) => (k.disabled = state));
+    }
+
+    function addDigit(digit) {
+      if (isProcessing || currentPin.length >= 6) return;
+      setStatus('');
+      currentPin += digit;
+      updateDisplay();
+
+      if (currentPin.length === 6) {
+        submitPin();
+      }
+    }
+
+    function removeDigit() {
+      if (isProcessing || currentPin.length === 0) return;
+      setStatus('');
+      currentPin = currentPin.slice(0, -1);
+      updateDisplay();
+    }
+
+    function clearPin() {
+      if (isProcessing) return;
+      currentPin = '';
+      setStatus('');
+      updateDisplay();
+    }
+
+    async function submitPin() {
+      setDisabled(true);
+      setStatus('Verifying PIN & sending to printer...', 'loading');
+
+      try {
+        const res = await fetch('/print-by-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: currentPin }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          setStatus(data.error || 'Invalid PIN. Try again.', 'error');
+          setTimeout(() => {
+            currentPin = '';
+            setDisabled(false);
+            updateDisplay();
+          }, 2200);
+          return;
+        }
+
+        setStatus(data.message || 'Printing started! Collect your pages.', 'success');
+        setTimeout(() => {
+          currentPin = '';
+          setStatus('');
+          setDisabled(false);
+          updateDisplay();
+        }, 4000);
+
+      } catch (err) {
+        setStatus('Connection error. Please try again.', 'error');
+        setTimeout(() => {
+          currentPin = '';
+          setDisabled(false);
+          updateDisplay();
+        }, 2500);
+      }
+    }
+
+    // Touch / Click listeners
+    document.querySelectorAll('[data-num]').forEach((btn) => {
+      btn.addEventListener('click', () => addDigit(btn.dataset.num));
+    });
+    document.getElementById('btnBack').addEventListener('click', removeDigit);
+    document.getElementById('btnClear').addEventListener('click', clearPin);
+
+    // Physical Keyboard / USB Numpad support
+    document.addEventListener('keydown', (e) => {
+      if (e.key >= '0' && e.key <= '9') addDigit(e.key);
+      else if (e.key === 'Backspace') removeDigit();
+      else if (e.key === 'Escape' || e.key === 'Delete') clearPin();
+    });
+  </script>
+</body>
+</html>
