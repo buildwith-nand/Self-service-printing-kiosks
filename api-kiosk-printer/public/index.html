@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrintDrop — Self-Service Printing</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      line-height: 1.6;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 16px 0;
+      position: sticky;
+      top: 0;
+    }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #2563eb;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      font-size: 0.95rem;
+      color: #475569;
+    }
+
+    .nav-links a:hover {
+      color: #2563eb;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-block;
+      background-color: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+      padding: 12px 24px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background-color: #1d4ed8;
+    }
+
+    .btn-small {
+      padding: 8px 16px;
+      font-size: 0.9rem;
+    }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      padding: 70px 20px 50px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: 2.75rem;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 span {
+      color: #2563eb;
+    }
+
+    .hero p {
+      font-size: 1.1rem;
+      color: #475569;
+      max-width: 600px;
+      margin: 0 auto 30px;
+    }
+
+    /* Upload Box */
+    .upload-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 32px;
+      max-width: 600px;
+      margin: 0 auto 70px;
+      text-align: center;
+    }
+
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 40px 20px;
+      background: #f8fafc;
+    }
+
+    .dropzone h3 {
+      margin-bottom: 8px;
+    }
+
+    .dropzone p {
+      font-size: 0.9rem;
+      color: #64748b;
+      margin-bottom: 20px;
+    }
+
+    .privacy-note {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 16px;
+    }
+
+    /* Sections */
+    .section {
+      padding: 60px 0;
+    }
+
+    .section-white {
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .section-title {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .section-title h2 {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+
+    .section-title p {
+      color: #64748b;
+    }
+
+    /* Grid Layouts */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 24px;
+    }
+
+    .card-white {
+      background: #ffffff;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: bold;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .card h3 {
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 0.95rem;
+      color: #475569;
+    }
+
+    /* Pricing */
+    .price-card {
+      text-align: center;
+      padding: 32px;
+    }
+
+    .price-card.featured {
+      border: 2px solid #2563eb;
+    }
+
+    .price {
+      font-size: 2.25rem;
+      font-weight: 800;
+      margin: 12px 0;
+    }
+
+    .price span {
+      font-size: 1rem;
+      font-weight: normal;
+      color: #64748b;
+    }
+
+    .features {
+      list-style: none;
+      color: #475569;
+      font-size: 0.95rem;
+      margin-top: 16px;
+    }
+
+    .features li {
+      margin-bottom: 8px;
+    }
+
+    /* Footer */
+    footer {
+      background: #0f172a;
+      color: #94a3b8;
+      text-align: center;
+      padding: 32px 20px;
+      font-size: 0.9rem;
+    }
+
+    /* Mobile Adjustments */
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 2rem; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="container nav">
+      <div class="logo">PrintDrop</div>
+      <nav class="nav-links">
+        <a href="#how-it-works">How it Works</a>
+        <a href="#pricing">Pricing</a>
+      </nav>
+      <a href="https://selfservicecopy.selfseva7.workers.dev/" class="btn btn-small">Start Printing</a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero container">
+    <span class="badge">No accounts • No USB sticks • 24/7 Access</span>
+    <h1>Print from your phone in <span>30 seconds.</span></h1>
+    <p>Upload your document online, walk up to any PrintDrop kiosk, scan your QR code, and collect your pages instantly.</p>
+    <a href="https://selfservicecopy.selfseva7.workers.dev/" class="btn">Upload Document Now</a>
+  </section>
+
+  <!-- Upload Box -->
+  <section id="upload" class="container" hidden>
+    <div class="upload-card">
+      <div class="dropzone">
+        <h3>Select a file to print</h3>
+        <p>Supports PDF, DOCX, JPG, PNG (Max 25MB)</p>
+        <label class="btn" style="cursor: pointer;">
+          Choose File
+          <input type="file" style="display: none;" />
+        </label>
+      </div>
+      <p class="privacy-note">🔒 Files are automatically deleted 2 hours after upload.</p>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how-it-works" class="section section-white">
+    <div class="container">
+      <div class="section-title">
+        <h2>How It Works</h2>
+        <p>Zero drivers or app downloads required.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3>Upload & Customize</h3>
+          <p>Select your file from your phone or laptop. Choose color or black & white and page count.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3>Pay & Get Code</h3>
+          <p>Pay quickly with Apple Pay, Google Pay, Vipps, or card to get your instant QR release code.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3>Scan & Collect</h3>
+          <p>Scan your QR code at any self-service printer terminal and grab your fresh prints.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section id="pricing" class="section">
+    <div class="container">
+      <div class="section-title">
+        <h2>Simple Pricing</h2>
+        <p>Pay only for what you print. No subscriptions.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card card-white price-card">
+          <h3>Black & White (A4)</h3>
+          <div class="price">3 NOK <span>/ page</span></div>
+          <ul class="features">
+            <li>✓ Crisp 600 DPI laser print</li>
+            <li>✓ Standard 80gsm paper</li>
+            <li>✓ Single or double-sided</li>
+          </ul>
+        </div>
+        <div class="card card-white price-card featured">
+          <h3>Full Color (A4)</h3>
+          <div class="price">8 NOK <span>/ page</span></div>
+          <ul class="features">
+            <li>✓ Vibrant high-res color</li>
+            <li>✓ Smooth 100gsm paper</li>
+            <li>✓ Ideal for tickets & flyers</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>© 2026 PrintDrop Self-Service Printing. All rights reserved.</p>
+  </footer>
+
+</body>
+</html>
